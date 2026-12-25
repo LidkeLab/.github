@@ -56,12 +56,7 @@ jobs:
           private=false
           case "$EVENT" in
             workflow_dispatch) private=true ;;
-            pull_request)
-              if [ "$DRAFT" = true ]; then
-                public=false
-              else
-                case "$ACTION" in opened|reopened|ready_for_review) private=true ;; esac
-              fi ;;
+            pull_request) if [ "$DRAFT" = true ]; then public=false; fi ;;
           esac
           {
             if [ "$public" = true ]; then

@@ -50,20 +50,16 @@ The caller runs on pushes to `main` or `master` and on tags, on pull requests (i
 draft is marked ready), on manual dispatch, and monthly. Changes only to Markdown files, `dev/`
 or `.claude/` do not start a run. A newer push to a pull request cancels the older run.
 
-In a private repository, whose Actions minutes are paid, the jobs run once per pull request, when
-it becomes ready for review: when it is opened or reopened and is not a draft, or when a draft is
-marked ready. They also run on manual dispatch. Every other event skips every job, including a
-later push to the pull request, a push to `main` and the monthly schedule (admiral decision 0025:
-the lab tests on its own machines, and its local record checks the Julia floor).
-To test a later commit on GitHub, start the `CI` workflow by hand on the branch: the Actions tab,
-or `gh workflow run CI.yml --ref <branch>`. A push while the one run is still going cancels it,
-as in any repository, and no run replaces it. Public repositories run on every event.
+In a private repository, whose Actions minutes are paid, no job starts by itself: every push, pull
+request and scheduled run skips them (admiral decision 0025: the lab tests on its own machines, and
+its local record checks the Julia floor). To test a commit on GitHub, start the `CI` workflow by
+hand on its branch: the Actions tab, or `gh workflow run CI.yml --ref <branch>`. Public
+repositories run on every event.
 
 A public repository saves its Julia cache only from the default branch, and pull requests restore
-that cache. A private repository has no push runs, so every one of its runs saves: a pull request
-restores the default branch's cache, which a manual `workflow_dispatch` run on `main` seeds, and a
-run started by hand on a branch restores that branch's last cache. GitHub drops a cache unused
-for 7 days, so the first run after a quiet week starts cold.
+that cache. In a private repository every run is started by hand and saves: a run on a branch
+restores that branch's last cache, or the default branch's, which a run by hand on `main` seeds.
+GitHub drops a cache unused for 7 days, so the first run after a quiet week starts cold.
 
 ## Versions
 
@@ -77,5 +73,5 @@ move to it by editing their caller.
 `.github/workflows/selftest.yml` runs the workflow from the same commit, with `registered` and
 `runic` on, against a small fixture package in `test/fixture/FixturePkg`, on every push and pull
 request. It runs it twice, as the public repository this is and with `assume-private`, and its
-last job fails unless exactly the jobs expected for the event ran: for a push, the public set and
-none of the private set; for a pull request marked ready, both.
+last job fails unless exactly the jobs expected for the event ran: for a push or a pull request, the
+public set and none of the private set; for a run started by hand, both.
