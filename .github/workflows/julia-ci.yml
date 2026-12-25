@@ -36,21 +36,19 @@ env:
   # In a public repository only the default branch saves Julia caches; PR and other branch runs
   # restore the default branch's cache and save nothing, so they cannot evict it from the 10 GB
   # repository budget. Scheduled runs always run on the default branch, but their event carries
-  # no repository. A private repository runs no push event, so every one of its runs saves. The
+  # no repository. A private repository runs only by hand, so every one of its runs saves. The
   # assume-private input does not change this: saving follows the real visibility.
   JULIA_CACHE_SAVE: ${{ github.event_name == 'schedule' || github.event.repository.private || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 jobs:
   # Admiral decision 0025: a public repository, whose Actions minutes are free, runs on every event
-  # its caller sends. A private one runs once per pull request, when it becomes ready for review
-  # (opened or reopened as not a draft, or a draft marked ready), and on manual dispatch, at
-  # Julia 1 only; every other event skips every job, a later push to the pull request included.
-  # The conditions list what may run, so an event or a pull request action a caller adds later is
-  # covered. Most events carry github.event.repository.private; a scheduled event carries no
-  # repository, so the visibility job looks it up, on scheduled runs only. Never test
-  # private == false: on an event with no repository, null == false is true. The assume-private
-  # input removes the public clauses, so a public repository can run the private schedule; it
-  # cannot make a private repository run more.
+  # its caller sends. A private one runs only when someone starts it by hand (workflow_dispatch),
+  # at Julia 1 only; every other event skips every job, a pull request included. The conditions
+  # list what may run, so an event a caller adds later is covered. Most events carry
+  # github.event.repository.private; a scheduled event carries no repository, so the visibility
+  # job looks it up, on scheduled runs only. Never test private == false: on an event with no
+  # repository, null == false is true. The assume-private input removes the public clauses, so a
+  # public repository can run what a private one runs; it cannot make a private repository run more.
   visibility:
     name: Visibility
     if: github.event_name == 'schedule'
@@ -75,8 +73,6 @@ jobs:
       !cancelled()
       && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
       && (github.event_name == 'workflow_dispatch'
-          || (github.event_name == 'pull_request'
-              && contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action))
           || (!inputs.assume-private
               && ((github.event.repository && !github.event.repository.private)
                   || needs.visibility.outputs.public == 'true')))
@@ -121,8 +117,6 @@ jobs:
       !cancelled()
       && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
       && (github.event_name == 'workflow_dispatch'
-          || (github.event_name == 'pull_request'
-              && contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action))
           || (!inputs.assume-private
               && ((github.event.repository && !github.event.repository.private)
                   || needs.visibility.outputs.public == 'true')))
@@ -246,8 +240,6 @@ jobs:
       !cancelled()
       && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
       && (github.event_name == 'workflow_dispatch'
-          || (github.event_name == 'pull_request'
-              && contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action))
           || (!inputs.assume-private
               && ((github.event.repository && !github.event.repository.private)
                   || needs.visibility.outputs.public == 'true')))
